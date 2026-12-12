@@ -10,8 +10,7 @@
   },
   "workbench.colorCustomizations": {
       "titleBar.activeBackground": "#004309",
-      "titleBar.inactiveBackground": "#004309",
-      "statusBar.background": "#002305",
+      "titleBar.inactiveBackground": "#004309"
   },
   "cSpell.words": [
     "codegen",
