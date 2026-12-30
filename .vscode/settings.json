@@ -28,7 +28,8 @@
     "differencewith",
     "isequal",
     "paralleldrive",
-    "nextjs"
+    "nextjs",
+    "turbopack"
   ],
   "editor.formatOnSave": true,
   "editor.codeActionsOnSave": {
