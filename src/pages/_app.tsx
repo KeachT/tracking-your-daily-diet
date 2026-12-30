@@ -10,6 +10,7 @@ import { useEffect } from 'react'
 
 import { LoadingIndicator } from '../components/LoadingIndicator'
 import { Path, PublicPaths } from '../constants'
+import { resetSessionStores } from '../features/session'
 import { useGuestModeStore } from '../stores'
 import { checkIsLoading, loadDailyGoal } from '../utils'
 
@@ -28,15 +29,21 @@ function MyApp({ Component, pageProps }: AppProps) {
   const { isGuestMode } = useGuestModeStore()
   const router = useRouter()
   const isLoading = checkIsLoading(authStatus, router.pathname, isGuestMode)
+
   // Guest mode outranks authStatus: a guest is signed in as far as routing goes.
   const isSignedIn = isGuestMode || authStatus === 'authenticated'
 
   // Fetching depends on the session only. Leaving the route out of the
   // dependencies is what keeps a navigation from firing another query.
+  // The reset is a cleanup rather than part of the sign-out handlers so that
+  // every way a session can end (sign-out, leaving guest mode, expiry) is
+  // covered.
   useEffect(() => {
-    if (isSignedIn) {
-      loadDailyGoal()
+    if (!isSignedIn) {
+      return
     }
+    loadDailyGoal()
+    return resetSessionStores
     // eslint-disable-next-line
   }, [authStatus, isGuestMode])
 
@@ -51,7 +58,6 @@ function MyApp({ Component, pageProps }: AppProps) {
       }
       return
     }
-
     // 'configuring' is deliberately left alone: redirecting before the session
     // is known would throw a signed-in user out on the first paint.
     if (
