@@ -30,12 +30,13 @@ services:
   e2e:
     image: mcr.microsoft.com/playwright:v1.56.1-noble
     profiles: [e2e]
+    network_mode: "service:nextjs"
     working_dir: /app
     volumes:
       - .:/app
       - node_modules:/app/node_modules
     environment:
-      - E2E_BASE_URL=http://nextjs:3000
+      - E2E_BASE_URL=http://localhost:3000
       - PLAYWRIGHT_HTML_OPEN=never
     ipc: host
     init: true
