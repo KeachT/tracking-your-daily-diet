@@ -112,6 +112,10 @@ export const createDailyMealRecordInitialValues = (
   return initialFormValues
 }
 
+// Identifies the most recent load. Not a comparison of date strings, because
+// going A -> B -> A would let the first, older response for A through.
+let latestLoadId = 0
+
 /**
  * Asynchronously loads daily meal record for a specific date
  * and updates the global dailyMealRecord store state.
@@ -122,12 +126,18 @@ export const createDailyMealRecordInitialValues = (
  * The status is what lets the UI tell "not fetched yet" apart from "no record
  * for this date", so it is always moved out of 'loading' — including on failure.
  *
+ * Responses can arrive out of order when the date is switched quickly,
+ * so an outdated one is dropped.
+ *
  * @param currentDateString - The date string to filter daily meal records by.
  * @returns A Promise that resolves when the daily meal record has been loaded and state updated.
  */
 export const loadDailyMealRecord = async (currentDateString: string) => {
   const { setDailyMealRecord, setLoadStatus } =
     useDailyMealRecordStore.getState()
+
+  latestLoadId += 1
+  const loadId = latestLoadId
 
   setLoadStatus('loading')
   setDailyMealRecord(null)
@@ -140,9 +150,15 @@ export const loadDailyMealRecord = async (currentDateString: string) => {
 
   try {
     const dailyMealRecords = await fetchDailyMealRecords(variables)
+    if (loadId !== latestLoadId) {
+      return
+    }
     setDailyMealRecord(dailyMealRecords[0] || null)
     setLoadStatus('ready')
   } catch {
+    if (loadId !== latestLoadId) {
+      return
+    }
     setLoadStatus('error')
   }
 }
@@ -151,6 +167,9 @@ export const loadDailyMealRecord = async (currentDateString: string) => {
  * Saves and sets a DailyMealRecord based on the provided forms and current date string.
  *
  * Saving is refused unless the record was actually loaded.
+ *
+ * If another load starts while saving, the save still completes but the store
+ * is left alone, because it now belongs to that newer load.
  *
  * @param forms - The forms containing the meal data to be saved.
  * @param currentDateString - The current date as a string.
@@ -168,6 +187,7 @@ export const saveAndSetDailyMealRecord = async (
     throw new Error('Cannot save a daily meal record that has not been loaded')
   }
 
+  const loadId = latestLoadId
   const currentValues = forms.getValues()
   const normalizedFoods = normalizeDailyMealRecordFoods(currentValues)
 
@@ -175,7 +195,6 @@ export const saveAndSetDailyMealRecord = async (
     if (dailyMealRecord.date !== currentDateString) {
       throw new Error('Cannot save a daily meal record loaded for another date')
     }
-
     const updateDailyMealRecordInput: UpdateDailyMealRecordInput = {
       id: dailyMealRecord.id,
       date: dailyMealRecord.date,
@@ -188,6 +207,9 @@ export const saveAndSetDailyMealRecord = async (
       input: updateDailyMealRecordInput,
     }
     const updatedDailyMealRecord = await updDailyMealRecord(variables)
+    if (loadId !== latestLoadId) {
+      return
+    }
     setDailyMealRecord(updatedDailyMealRecord)
   } else {
     const createDailyMealRecordInput: CreateDailyMealRecordInput = {
@@ -202,6 +224,9 @@ export const saveAndSetDailyMealRecord = async (
       input: createDailyMealRecordInput,
     }
     const newDailyMealRecord = await addDailyMealRecord(variables)
+    if (loadId !== latestLoadId) {
+      return
+    }
     setDailyMealRecord(newDailyMealRecord)
   }
 }
