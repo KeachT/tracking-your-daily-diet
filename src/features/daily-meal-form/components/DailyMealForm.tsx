@@ -63,6 +63,7 @@ export function DailyMealForm() {
   }, [dailyMealRecord, currentDateString])
 
   useEffect(() => {
+    let isOutdated = false
     const loadAll = async () => {
       setIsDataLoading(true)
       try {
@@ -74,10 +75,16 @@ export function DailyMealForm() {
         // Both loaders record their own failure status, so this only guards
         // against an unexpected throw leaving the skeleton up.
       } finally {
-        setIsDataLoading(false)
+        // A newer load is still running, so its skeleton has to stay up.
+        if (!isOutdated) {
+          setIsDataLoading(false)
+        }
       }
     }
     loadAll()
+    return () => {
+      isOutdated = true
+    }
   }, [currentDateString, setIsDataLoading])
 
   useEffect(() => {
