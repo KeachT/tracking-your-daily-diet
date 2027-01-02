@@ -6,7 +6,6 @@ import { NutritionSummary } from '../../../components/NutritionSummary'
 import {
   useCurrentDateStore,
   useDailyGoalStore,
-  useLoadingStateStore,
   useWeeklyDailyMealRecordsStore,
 } from '../../../stores'
 import {
@@ -18,20 +17,15 @@ import {
   isWeeklyNutritionGoalAchieved,
   loadWeeklyDailyMealRecords,
 } from '../utils'
+import { WeeklyNutritionsLoadError } from './WeeklyNutritionsLoadError'
 
 export function WeeklyNutritions() {
   const currentDate = useCurrentDateStore((state) => state.currentDate)
   const dailyGoal = useDailyGoalStore((state) => state.dailyGoal)
-  const isDataLoading = useLoadingStateStore((state) => state.isDataLoading)
-  const setIsDataLoading = useLoadingStateStore(
-    (state) => state.setIsDataLoading,
-  )
   const weeklyDailyMealRecords = useWeeklyDailyMealRecordsStore(
     (state) => state.weeklyDailyMealRecords,
   )
-  const setWeeklyDailyMealRecords = useWeeklyDailyMealRecordsStore(
-    (state) => state.setWeeklyDailyMealRecords,
-  )
+  const loadStatus = useWeeklyDailyMealRecordsStore((state) => state.loadStatus)
 
   const { currentDateString, prevWeekDateString } =
     createWeekDateString(currentDate)
@@ -59,21 +53,14 @@ export function WeeklyNutritions() {
   const isSaturdayDay = isSaturday(currentDate)
 
   useEffect(() => {
-    // Load weekly daily meal records when the component mounts or when the current date changes
-    loadWeeklyDailyMealRecords(
-      currentDateString,
-      prevWeekDateString,
-      setWeeklyDailyMealRecords,
-      setIsDataLoading,
-    )
-  }, [
-    currentDateString,
-    prevWeekDateString,
-    setWeeklyDailyMealRecords,
-    setIsDataLoading,
-  ])
+    loadWeeklyDailyMealRecords(currentDateString, prevWeekDateString)
+  }, [currentDateString, prevWeekDateString])
 
-  if (isDataLoading) {
+  if (loadStatus === 'error') {
+    return <WeeklyNutritionsLoadError />
+  }
+
+  if (loadStatus !== 'ready') {
     return <LoadingSkeleton height={200} />
   }
 

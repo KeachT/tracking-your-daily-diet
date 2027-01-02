@@ -5,7 +5,6 @@ import { LoadingSkeleton } from '../../../components/LoadingSkeleton'
 import {
   useCurrentDateStore,
   useDailyGoalStore,
-  useLoadingStateStore,
   useWeeklyDailyMealRecordsStore,
 } from '../../../stores'
 import {
@@ -22,12 +21,12 @@ import { CustomTooltip } from './CustomTooltip'
 import { HoverCursor } from './HoverCursor'
 
 export function WeeklyCaloriesChart() {
-  const isDataLoading = useLoadingStateStore((state) => state.isDataLoading)
   const dailyGoal = useDailyGoalStore((state) => state.dailyGoal)
   const currentDate = useCurrentDateStore((state) => state.currentDate)
   const weeklyDailyMealRecords = useWeeklyDailyMealRecordsStore(
     (state) => state.weeklyDailyMealRecords,
   )
+  const loadStatus = useWeeklyDailyMealRecordsStore((state) => state.loadStatus)
 
   const weeklyNutritionsData = createWeeklyNutritionsDataFromDailyMealRecords(
     weeklyDailyMealRecords,
@@ -45,7 +44,12 @@ export function WeeklyCaloriesChart() {
     maxCalories,
   )
 
-  if (isDataLoading) {
+  // Not an alert. the page already shows one for this fetch.
+  if (loadStatus === 'error') {
+    return null
+  }
+
+  if (loadStatus !== 'ready') {
     return <LoadingSkeleton height={400} />
   }
 
