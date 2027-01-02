@@ -5,7 +5,7 @@ import { fetchWeeklyDailyMealRecords } from '../../api/daily-meal-record'
 import {
   CurrentDateState,
   DailyGoalState,
-  LoadingState,
+  useWeeklyDailyMealRecordsStore,
   WeeklyDailyMealRecordsState,
 } from '../../stores'
 import {
@@ -130,34 +130,49 @@ export const isWeeklyNutritionGoalAchieved = (
 export const isSaturday = (currentDate: CurrentDateState['currentDate']) =>
   currentDate instanceof Date && currentDate.getDay() === 6
 
+let latestLoadId = 0
+
 /**
- * Asynchronously loads weekly DailyMealRecord between two dates.
+ * Asynchronously loads weekly DailyMealRecord between two dates
+ * and updates the global weeklyDailyMealRecords store state.
  *
- * This function manages the loading state while fetching DailyMealRecord data.
- * It sets the loading state to true before fetching data and sets it back
- * to false when the operation completes (regardless of success or failure).
+ * The status is what lets the UI tell a failed fetch apart from a week without
+ * records, so it is always moved out of 'loading' — including on failure.
+ *
+ * Responses can arrive out of order, so an outdated one is dropped.
  *
  * @param currentDateString - String representation of the current date
  * @param prevWeekDateString - String representation of the date from previous week
- * @param setWeeklyDailyMealRecords - State setter function to update the weekly daily meal records
- * @param setIsDataLoading - State setter function to update the loading indicator
  *
  * @returns A promise that resolves when the operation completes
  */
 export const loadWeeklyDailyMealRecords = async (
   currentDateString: string,
   prevWeekDateString: string,
-  setWeeklyDailyMealRecords: WeeklyDailyMealRecordsState['setWeeklyDailyMealRecords'],
-  setIsDataLoading: LoadingState['setIsDataLoading'],
 ) => {
-  setIsDataLoading(true)
+  const { setWeeklyDailyMealRecords, setLoadStatus } =
+    useWeeklyDailyMealRecordsStore.getState()
+
+  latestLoadId += 1
+  const loadId = latestLoadId
+
+  setLoadStatus('loading')
+  setWeeklyDailyMealRecords([])
+
   try {
     const dailyMealRecords = await fetchWeeklyDailyMealRecords(
       currentDateString,
       prevWeekDateString,
     )
+    if (loadId !== latestLoadId) {
+      return
+    }
     setWeeklyDailyMealRecords(dailyMealRecords)
-  } finally {
-    setIsDataLoading(false)
+    setLoadStatus('ready')
+  } catch {
+    if (loadId !== latestLoadId) {
+      return
+    }
+    setLoadStatus('error')
   }
 }
